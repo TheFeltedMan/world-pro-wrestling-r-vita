@@ -16,7 +16,8 @@ game, and the tools here turn it into what the port needs.
 
 Seen working on a real Vita:
 
-- Exhibition matches from one against one up to eight wrestlers, title matches, a tournament and Match Maker.
+- Exhibition matches from one against one up to eight wrestlers, team matches, title matches, a league, a tournament and
+  Match Maker.
 - Landmine Deathmatch, including the explosions.
 - Entrances, music, sound effects, the intro and the menu movies.
 - Saving, including an edited referee and an edited title belt.
@@ -37,7 +38,7 @@ Measured at the stock 444 MHz CPU / 222 MHz GPU, with no overclock:
   handed over, with nothing else waiting. The reason isn't known yet.
 - The game runs in 4:3 with black bars, like the original.
 - The PS2 controller's L2, R2, L3 and R3 have no button on the Vita yet.
-- **Not confirmed yet:** league, team matches, and the rest of the edit modes.
+- **Not confirmed yet:** the rest of the edit modes.
 
 ## What you need
 
