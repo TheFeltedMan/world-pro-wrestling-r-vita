@@ -33,9 +33,6 @@ Measured at the stock 444 MHz CPU / 222 MHz GPU, with no overclock:
 
 ## Known issues
 
-- **A rare standstill of about 0.4 s**, seen roughly once every 10 to 30 minutes, in matches and menus. The
-  game then goes on normally. The time is lost inside the Vita's graphics system while a finished picture is
-  handed over, with nothing else waiting. The reason isn't known yet.
 - The game runs in 4:3 with black bars, like the original.
 - The PS2 controller's L2, R2, L3 and R3 have no button on the Vita yet.
 - **Not confirmed yet:** the rest of the edit modes.
