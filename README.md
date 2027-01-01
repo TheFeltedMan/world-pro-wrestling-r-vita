@@ -34,7 +34,8 @@ Measured at the stock 444 MHz CPU / 222 MHz GPU, with no overclock:
 ## Known issues
 
 - The game runs in 4:3 with black bars, like the original.
-- The PS2 controller's L2, R2, L3 and R3 have no button on the Vita yet.
+- The PS2 controller's L2, R2, L3 and R3 have no button on the Vita. Matches and menus don't need them; the game's code
+  only uses L3 and R2 as small shortcuts in some edit screens (reset the view, move faster).
 - **Not confirmed yet:** the rest of the edit modes.
 
 ## What you need
