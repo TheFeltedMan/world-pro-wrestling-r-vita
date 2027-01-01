@@ -1,0 +1,16 @@
+# Generated from the game's own code by recompiler/regen.py - never commit this
+src/gen/
+# Game files and build output
+/wpr/
+vita/build/
+# LiveArea pictures are everyone's own
+vita/sce_sys/**/*.png
+vita/sce_sys/**/*.xml
+*.vpk
+*.iso
+*.bin
+*.ROM
+SLUS*
+*.264
+*.adp
+__pycache__/
