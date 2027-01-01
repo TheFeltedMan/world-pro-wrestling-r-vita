@@ -8,7 +8,7 @@ and the Vita's video hardware. This is not a PS2 emulator.
 **No game data is included, and none of the code translated from the game.** You need your own copy of the
 game, and the tools here turn it into what the port needs.
 
-> **Status: v0.1.0-beta, a proof of concept.** It is playable at 60 fps on a stock 444 MHz Vita, but it
+> **Status: v0.1.1-beta, a proof of concept.** It is playable at 60 fps on a stock 444 MHz Vita, but it
 > has only been tested on one console (PCH-1104, firmware 3.65). Expect bugs. This version is **source only**:
 > you build the VPK yourself.
 
@@ -18,21 +18,23 @@ Seen working on a real Vita:
 
 - Exhibition matches from one against one up to eight wrestlers, team matches, title matches, a league, a tournament and
   Match Maker.
-- Landmine Deathmatch, including the explosions.
+- Cage, Barbed Wire and Landmine Deathmatch, including the explosions.
 - Entrances, music, sound effects, the intro and the menu movies.
-- Saving, including an edited referee and an edited title belt.
+- Saving, including an edited wrestler, an edited referee and an edited title belt.
 
 Measured at the stock 444 MHz CPU / 222 MHz GPU, with no overclock:
 
 | | |
 |---|---|
-| Matches | 59.9 fps, also with eight wrestlers |
+| Matches | 59.9 fps, also a normal match with eight wrestlers; the busiest ones can drop (see below) |
 | Entrances and menus | 60 fps |
 | Changing screens | stands still for up to about 0.4 s |
-| Sound | up to 0.8 ms per picture, with 14-15 sounds at once on average |
+| Sound | up to 1.1 ms per picture, with about 20 sounds at once |
 
 ## Known issues
 
+- **The busiest special matches can drop below 60 fps.** One ran at 44-51 fps for about 25 seconds: the game's own
+  calculations take too long there.
 - The game runs in 4:3 with black bars, like the original.
 - The PS2 controller's L2, R2, L3 and R3 have no button on the Vita. Matches and menus don't need them; the game's code
   only uses L3 and R2 as small shortcuts in some edit screens (reset the view, move faster).

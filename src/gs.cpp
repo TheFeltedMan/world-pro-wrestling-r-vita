@@ -38,14 +38,31 @@ static inline void fillV(GsVtx &v, uint32_t x, uint32_t y, uint32_t z)
 static inline void copyV(GsVtx *d, const GsVtx *s) { memcpy(d, s, sizeof *d); }
 static inline void fillV(GsVtx &v, uint32_t x, uint32_t y, uint32_t z) { v.x = ((int)(x & 0xffff) - K.ox) * (1.0f / 16); v.y = ((int)(y & 0xffff) - K.oy) * (1.0f / 16); v.z = (float)(z > 0xffffffu ? 0xffffffu : z) * (1.0f / 16777216.0f); }
 #endif
+
+unsigned gs_back; // pieces with a corner put back that still touch the screen
+static bool upright(const GsVtx &a, const GsVtx &b, const GsVtx &c) { return (a.x == b.x || a.x == c.x || b.x == c.x) && (a.y == b.y || a.y == c.y || b.y == c.y); }
+// Brings three places on a ring of 4096 as close together as they really are: the one behind the widest gap moves round.
+static void unwrap(float GsVtx::*m, GsVtx *v)
+{
+    int o[3] = {0, 1, 2}; for (int p = 0; p < 2; ++p) for (int q = 0; q < 2; ++q) if (v[o[q]].*m > v[o[q + 1]].*m) std::swap(o[q], o[q + 1]);
+    const float g1 = v[o[1]].*m - v[o[0]].*m, g2 = v[o[2]].*m - v[o[1]].*m, g0 = 4096 - g1 - g2; // the gap across the edge
+    if (g0 >= g1 && g0 >= g2) return; if (g1 >= g2) v[o[0]].*m += 4096; else v[o[2]].*m -= 4096;
+}
 static inline void tri(bool flat, uint32_t rgba)
 {
     const GsVtx &a = vq[0], &b = vq[1], &c = vq[2]; // completely outside the visible window: nothing to draw
     if ((a.x < K.x0 && b.x < K.x0 && c.x < K.x0) || (a.x > K.x1 && b.x > K.x1 && c.x > K.x1) || (a.y < K.y0 && b.y < K.y0 && c.y < K.y0) || (a.y > K.y1 && b.y > K.y1 && c.y > K.y1)) return;
-    // The game cuts ropes into small pieces; a corner beyond the 4096-point drawing range comes back in on the far side and the piece would be drawn straight across
-    // the screen. Measured in a match: such pieces look 3500 to 4096 wide, real ones stay below 1100 (one zooming menu box reaches 2430). They belong off the screen.
-    { const float w = std::max(a.x, std::max(b.x, c.x)) - std::min(a.x, std::min(b.x, c.x)), h = std::max(a.y, std::max(b.y, c.y)) - std::min(a.y, std::min(b.y, c.y)); if (w >= 3000 || h >= 3000) { if (!gs_huge++) hostLog("first wrapped piece left out (%.0f,%.0f) (%.0f,%.0f) (%.0f,%.0f), vsync %u", a.x, a.y, b.x, b.y, c.x, c.y, g_vsyncs.load()); return; } }
-    if (dirty || curLines || tn + 6 > 12288) ready(false); GsVtx *o = tbufv + tn; copyV(o, &a); copyV(o + 1, &b); copyV(o + 2, &c); if (flat) o[0].rgba = o[1].rgba = o[2].rgba = rgba; tn += 3;
+    // The drawing range is 4096 points. A corner beyond it comes back in on the far side, and the piece (rope, cage) would be drawn straight across the screen.
+    // No such piece is really larger than half the range, so a corner further away than that is put back where it belongs. Upright boxes are left alone: a zooming menu box may be that large.
+    GsVtx fix[3]; const float w = std::max(a.x, std::max(b.x, c.x)) - std::min(a.x, std::min(b.x, c.x)), h = std::max(a.y, std::max(b.y, c.y)) - std::min(a.y, std::min(b.y, c.y)); const GsVtx *pa = &a, *pb = &b, *pc = &c;
+    if (__builtin_expect(w > 2048 || h > 2048, 0) && !upright(a, b, c))
+    {
+        for (int k = 0; k < 3; ++k) fix[k] = vq[k]; unwrap(&GsVtx::x, fix); unwrap(&GsVtx::y, fix); ++gs_huge; pa = fix; pb = fix + 1; pc = fix + 2;
+        auto out = [&](float GsVtx::*m, float lo, float hi) { return (fix[0].*m < lo && fix[1].*m < lo && fix[2].*m < lo) || (fix[0].*m > hi && fix[1].*m > hi && fix[2].*m > hi); }; if (out(&GsVtx::x, K.x0, K.x1) || out(&GsVtx::y, K.y0, K.y1)) return;
+        const float w2 = std::max(fix[0].x, std::max(fix[1].x, fix[2].x)) - std::min(fix[0].x, std::min(fix[1].x, fix[2].x)), h2 = std::max(fix[0].y, std::max(fix[1].y, fix[2].y)) - std::min(fix[0].y, std::min(fix[1].y, fix[2].y)); ++gs_back;
+        static int c1; if (c1++ < 12) hostLog("piece put back: %.0f x %.0f is %.0f x %.0f: (%.0f,%.0f) (%.0f,%.0f) (%.0f,%.0f)", w, h, w2, h2, fix[0].x, fix[0].y, fix[1].x, fix[1].y, fix[2].x, fix[2].y); if (w2 > 2048 || h2 > 2048) return;
+    }
+    if (dirty || curLines || tn + 6 > 12288) ready(false); GsVtx *o = tbufv + tn; copyV(o, pa); copyV(o + 1, pb); copyV(o + 2, pc); if (flat) o[0].rgba = o[1].rgba = o[2].rgba = rgba; tn += 3;
 }
 static void kick(uint32_t x, uint32_t y, uint32_t z, bool draw)
 {
@@ -59,8 +76,8 @@ static void kick(uint32_t x, uint32_t y, uint32_t z, bool draw)
     switch (type)
     {
     case 0: vn = 0; if (draw) { t[0] = v; t[1] = v; t[1].x += 1; emit(t, 2, true); } break;
-    case 1: vn = 0; if (draw) { t[0] = vq[0]; t[1] = vq[1]; if (flat) t[0].rgba = t[1].rgba; emit(t, 2, true); } break;
-    case 2: if (draw) { t[0] = vq[0]; t[1] = vq[1]; if (flat) t[0].rgba = t[1].rgba; emit(t, 2, true); } vq[0] = vq[1]; vn = 1; break;
+    case 1: vn = 0; if (draw) { t[0] = vq[0]; t[1] = vq[1]; if (flat) t[0].rgba = t[1].rgba; if (std::fabs(t[0].x - t[1].x) <= 2048 && std::fabs(t[0].y - t[1].y) <= 2048) emit(t, 2, true); /* otherwise one end has wrapped round */ } break;
+    case 2: if (draw) { t[0] = vq[0]; t[1] = vq[1]; if (flat) t[0].rgba = t[1].rgba; if (std::fabs(t[0].x - t[1].x) <= 2048 && std::fabs(t[0].y - t[1].y) <= 2048) emit(t, 2, true); /* otherwise one end has wrapped round */ } vq[0] = vq[1]; vn = 1; break;
     case 6:
         vn = 0; if (draw) { const GsVtx &a = vq[0], &b = vq[1]; GsVtx q[4] = {b, b, b, b}; q[0].x = a.x; q[0].y = a.y; q[1].y = a.y; q[2].x = a.x; // corners: 0 top-left 1 top-right 2 bottom-left 3 bottom-right
             float sa = a.s, ta = a.t; if (!K.uv) { const float k = a.q != 0 ? b.q / a.q : 1; sa *= k; ta *= k; } q[0].s = q[2].s = sa; q[0].t = q[1].t = ta; t[0] = q[0]; t[1] = q[1]; t[2] = q[2]; t[3] = q[2]; t[4] = q[1]; t[5] = q[3]; emit(t, 6, false); } break;
